@@ -1,103 +1,311 @@
 # DataAnalystAgent
-An API that uses LLMs to source, prepare, analyze, and visualize any data.
 
-Need to run the api.py and apply the api keys details. 
-DataAnalystAgent
-DataAnalystAgent is an AI-powered data analysis assistant that accepts raw files or web sources, automatically extracts structured tables, cleans numeric fields, and returns analysis-ready CSV outputs plus metadata summaries for downstream use.
-​
+**DataAnalystAgent** is an AI-powered data-analysis API that uses LLMs and data-processing pipelines to source, extract, clean, analyze, and prepare data from uploaded files or web sources.
 
-Features
-Automated extraction of tables from CSV, HTML, JSON, databases, archives, and PDFs using DuckDB and Tabula-based pipelines.
-​
+It accepts raw data from files or URLs, extracts structured tables, cleans numeric fields, and produces analysis-ready CSV files along with metadata summaries for downstream analysis, visualization, notebooks, or BI tools.
 
-Smart web scraping that detects the main data table on a page with LLM-guided HTML analysis and fallback strategies.
-​
+> **Note:** Before running the application, configure the required API keys and environment variables used by the LLM provider or external services.
 
-Numeric field cleaning (currencies, percentages, mixed text-numeric columns) to standardize data types for analysis.
-​
+---
 
-PDF pipeline that groups tables by similar headers, merges them, and saves consolidated CSVs with source tracking.
-​
+## Features
 
-Unified data summary generator that lists all discovered tables, schemas, sample rows, and generated CSVs for the LLM or user.
-​
+### Multi-Source Data Extraction
 
-Project structure
-app.py – FastAPI app exposing the main /aianalyst endpoint for uploading files and triggering the agent workflow.
-​
+Extracts structured tables from supported sources, including:
 
-data_scrape.py – Web scraping and HTML table extraction utilities, including LLM-guided strategy selection.
-​
+- CSV files
+- HTML files and web pages
+- JSON files
+- Database files
+- ZIP archives
+- PDF documents
 
-prompts/ – Prompt templates for task breaking and extraction guidance used by the agent.
-​
+The project uses DuckDB-based processing and Tabula-based PDF extraction pipelines where applicable.
 
-.railway/apt.txt – Runtime dependencies configuration for Railway deployment.
-​
+### Smart Web Scraping
 
-How it works
-User uploads files (CSV, HTML, JSON, DB, ZIP, PDF) or specifies a web URL to analyze.
-​
+- Accepts a web URL as an input source.
+- Detects relevant HTML tables on a webpage.
+- Uses LLM-guided HTML analysis to identify useful data.
+- Includes fallback extraction strategies when the main table is not detected automatically.
 
-The agent classifies inputs, runs DuckDB/Tabula/web-scraping pipelines to extract tables and tiny samples.
-​
+### Data Cleaning
 
-Numeric and summary-row cleaning is applied to produce tidy DataFrames suitable for downstream modeling.
-​
+- Cleans numeric fields such as currencies, percentages, and text-number combinations.
+- Converts inconsistent numeric formats into analysis-ready data types.
+- Removes or handles summary rows when appropriate.
+- Produces tidy DataFrames suitable for further analysis or modeling.
 
-The system writes cleaned CSVs to a temporary workspace and produces a JSON summary describing all outputs.
-​
+### PDF Table Processing
 
-Installation
-bash
-git clone https://github.com/<your-username>/DataAnalystAgent.git
+- Extracts tables from PDF documents.
+- Groups tables with similar headers.
+- Merges compatible extracted tables.
+- Saves consolidated CSV files with source-tracking information.
+
+### Data Summary Generation
+
+Generates a unified summary of processed data, including:
+
+- Discovered tables.
+- Table schemas and column names.
+- Inferred data types.
+- Table dimensions.
+- Sample rows.
+- Generated CSV output files.
+- Source URLs and extraction methods.
+
+---
+
+## How It Works
+
+1. The user uploads one or more files or provides a web URL.
+2. The API classifies the input source and selects the appropriate extraction pipeline.
+3. The system extracts tables using DuckDB, PDF-processing tools, or web-scraping utilities.
+4. Numeric fields and summary rows are cleaned to produce structured, analysis-ready DataFrames.
+5. Cleaned tables are saved as CSV files in a temporary workspace.
+6. The API returns a JSON summary containing output files, schemas, sample rows, and source metadata.
+
+---
+
+## Supported Inputs
+
+| Source Type | Supported Formats |
+|---|---|
+| Structured files | CSV, JSON |
+| Web sources | HTML files, web URLs |
+| Documents | PDF |
+| Databases | Supported database files |
+| Archives | ZIP files containing supported inputs |
+
+> The exact supported database formats and PDF-extraction capability depend on the packages and configuration included in `requirements.txt`.
+
+---
+
+## Project Structure
+
+```text
+DataAnalystAgent/
+├── app.py                 # FastAPI application and /aianalyst endpoint
+├── data_scrape.py         # Web scraping and HTML-table extraction utilities
+├── prompts/               # Prompt templates for planning and extraction guidance
+├── .railway/
+│   └── apt.txt            # System/runtime dependencies for Railway deployment
+├── requirements.txt       # Python package dependencies
+└── README.md              # Project documentation
+```
+
+---
+
+## Installation
+
+### 1. Clone the Repository
+
+```bash
+git clone [https://github.com/](https://github.com/)<your-username>/DataAnalystAgent.git
 cd DataAnalystAgent
+```
 
-# (optional) create virtual environment
+### 2. Create a Virtual Environment
+
+Creating a virtual environment is recommended.
+
+#### Windows Command Prompt
+
+```cmd
 python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+.venv\Scripts\activate
+```
 
-pip install -r requirements.txt
-If using Railway, deployment will install packages from .railway/apt.txt automatically.
-​
+#### Windows PowerShell
 
-Running locally
-bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+#### macOS / Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+### 4. Configure API Keys
+
+Configure the API keys and required environment variables for your LLM provider or other external services before running the application.
+
+For example, create a `.env` file if the project uses environment variables:
+
+```env
+OPENAI_API_KEY=your_api_key_here
+```
+
+> Do not commit `.env` files, API keys, tokens, or credentials to GitHub. Add `.env` to `.gitignore`.
+
+---
+
+## Running Locally
+
+Start the FastAPI server with Uvicorn:
+
+```bash
 uvicorn app:app --host 0.0.0.0 --port 8000 --reload
-Then open:
+```
 
-FastAPI docs: http://localhost:8000/docs
+The API will run locally at:
 
-Health or root route if implemented in app.py.
-​
+```text
+http://localhost:8000
+```
 
-API usage
-Endpoint: POST /aianalyst
-​
+### API Documentation
 
-Request: multipart form-data with one or more file fields (CSV/HTML/JSON/ZIP/PDF/DB) and optional configuration fields.
-​
+After starting the server, open the automatically generated FastAPI documentation:
 
-Response: JSON payload containing:
+```text
+http://localhost:8000/docs
+```
 
-List of generated CSV filenames and paths.
-​
+You can use this page to inspect, test, and send requests to the API endpoints.
 
-Table shapes, column names, inferred types, and sample rows.
-​
+---
 
-Metadata such as source URLs, total sources, and extraction methods.
-​
+## API Usage
 
-Typical workflow
-Upload a messy dataset or paste a URL with embedded tables.
-​
+### Main Endpoint
 
-Retrieve the cleaned CSV file(s) and metadata from the response.
-​
+```text
+POST /aianalyst
+```
 
-Load the CSV into your notebook or BI tool for further analysis or modeling.
-​
+### Request
 
-License
+Send a `multipart/form-data` request containing:
+
+- One or more supported files, such as CSV, HTML, JSON, ZIP, PDF, or database files.
+- Optional configuration fields.
+- Optionally, a web URL if URL-based analysis is supported by the endpoint.
+
+### Response
+
+The API returns a JSON response that may include:
+
+- Generated CSV file names and paths.
+- Extracted table shapes.
+- Column names and inferred data types.
+- Sample rows from each extracted table.
+- Source URLs and total sources processed.
+- Extraction methods used.
+- Metadata summaries for downstream LLM, notebook, or BI-tool use.
+
+### Example Response Structure
+
+```json
+{
+  "status": "success",
+  "generated_csv_files": [
+    "output/cleaned_table_1.csv",
+    "output/cleaned_table_2.csv"
+  ],
+  "tables": [
+    {
+      "name": "cleaned_table_1",
+      "rows": 120,
+      "columns": 8,
+      "column_names": [
+        "date",
+        "product",
+        "revenue"
+      ],
+      "sample_rows": [
+        {
+          "date": "2026-01-01",
+          "product": "Example Product",
+          "revenue": 1250.50
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "total_sources": 1,
+    "extraction_method": "csv_processing"
+  }
+}
+```
+
+> The actual response fields may differ depending on the implementation in `app.py`.
+
+---
+
+## Typical Workflow
+
+1. Upload a messy dataset or provide a URL containing data tables.
+2. Send the input to the `/aianalyst` endpoint.
+3. Receive cleaned CSV file paths and metadata in the API response.
+4. Load the generated CSV files into a notebook, dashboard, or BI tool.
+5. Perform further analysis, visualization, or machine-learning tasks using the cleaned data.
+
+---
+
+## Railway Deployment
+
+The project includes:
+
+```text
+.railway/apt.txt
+```
+
+This file can define required system-level dependencies for Railway deployment.
+
+Railway installs Python dependencies from:
+
+```text
+requirements.txt
+```
+
+Ensure that all required environment variables and API keys are configured in the Railway project settings rather than stored in source code.
+
+---
+
+## Security Notes
+
+- Never hard-code API keys or credentials in `app.py`.
+- Add `.env`, virtual environments, temporary output folders, and generated files to `.gitignore`.
+- Validate uploaded files before processing them.
+- Apply file-size limits and supported-file-type validation before deployment.
+- Treat URL fetching and archive extraction carefully to avoid unsafe or untrusted inputs.
+- Do not return sensitive server paths or private data in production API responses.
+
+---
+
+## Future Improvements
+
+- Add authentication and authorization for API access.
+- Add file-size limits and upload validation.
+- Add background processing for large PDF and archive files.
+- Add persistent storage for generated CSV files and metadata.
+- Add data visualizations and automated insight generation.
+- Add support for additional database formats.
+- Add caching for repeated web-source extraction.
+- Add detailed logs, tracing, and extraction-error reporting.
+- Add Docker support for consistent local and cloud deployment.
+
+---
+
+## License
+
+Add your preferred license here, for example:
+
+```text
+MIT License
+```
 This project is distributed under the license specified in the LICENSE file in the repository root.
